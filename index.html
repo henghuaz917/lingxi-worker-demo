@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>灵犀 Worker · 企业级 AI 数字员工与 MCP 安全网关（交互演示）</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f3f9;
+      --border: #e4e7f0;
+      --border-strong: #cdd3e2;
+      --text: #151822;
+      --text-2: #4b5266;
+      --muted: #7a8299;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.09);
+      --accent: #ea580c;
+      --accent-soft: rgba(234, 88, 12, 0.1);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.1);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --code-bg: #111625;
+      --code-text: #e2e8f0;
+      --radius: 16px;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+    button, input, select { font: inherit; color: inherit; }
+    h1, h2, h3, h4, p { margin: 0; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* 顶部导航 */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1180px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0f172a);
+      color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 16px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .brand-text strong { display: block; font-size: 15px; letter-spacing: -0.01em; }
+    .brand-text span { display: block; font-size: 12px; color: var(--muted); }
+
+    .nav-tabs {
+      display: inline-flex; background: var(--surface-soft); padding: 4px; border-radius: 999px; gap: 4px;
+    }
+    .nav-tabs button {
+      border: 0; background: transparent; padding: 6px 16px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 500; color: var(--text-2); cursor: pointer; transition: all 0.16s;
+    }
+    .nav-tabs button.active {
+      background: var(--surface); color: var(--primary); font-weight: 600;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+    .demo-pill {
+      font-size: 12px; color: var(--ok); background: var(--ok-soft);
+      padding: 4px 10px; border-radius: 999px; font-weight: 500; white-space: nowrap;
+    }
+
+    /* 主容器 */
+    .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* Hero 概览 */
+    .hero {
+      background: linear-gradient(135deg, #ffffff 0%, #f0f5ff 100%);
+      border: 1px solid var(--border); border-radius: 22px; padding: 34px 36px;
+      box-shadow: var(--shadow); margin-bottom: 24px;
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 28px; align-items: center;
+    }
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 600; color: var(--primary); background: var(--primary-soft);
+      padding: 4px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    .hero h1 { font-size: 30px; line-height: 1.28; letter-spacing: -0.02em; margin-bottom: 14px; }
+    .hero p.lead { font-size: 15px; color: var(--text-2); margin-bottom: 22px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 11px; padding: 9px 18px; font-size: 14px; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.24); }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-outline { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; filter: none; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px;
+    }
+    .kpi-card .num { font-size: 24px; font-weight: 750; color: var(--text); letter-spacing: -0.02em; }
+    .kpi-card .num span { font-size: 13px; font-weight: 600; color: var(--primary); margin-left: 4px; }
+    .kpi-card .lbl { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+    /* 区块标题与卡片 */
+    .sec-head { margin: 28px 0 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sec-head h2 { font-size: 20px; font-weight: 700; }
+    .sec-head p { font-size: 13.5px; color: var(--muted); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .card p, .card li { font-size: 13.5px; color: var(--text-2); }
+    .card ul { margin: 8px 0 0; padding-left: 18px; }
+    .card li + li { margin-top: 6px; }
+
+    .badge {
+      display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600;
+      padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .b-blue { background: var(--primary-soft); color: var(--primary); }
+    .b-orange { background: var(--accent-soft); color: var(--accent); }
+    .b-green { background: var(--ok-soft); color: var(--ok); }
+    .b-red { background: var(--danger-soft); color: var(--danger); }
+    .b-gray { background: var(--surface-soft); color: var(--text-2); }
+
+    /* 架构分层图 */
+    .arch-flow {
+      display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 12px; align-items: stretch;
+      margin-top: 12px;
+    }
+    .arch-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .arch-box.highlight { border-color: var(--primary); background: linear-gradient(180deg, #ffffff 0%, #f5f8ff 100%); }
+    .arch-arrow { display: grid; place-items: center; font-size: 20px; color: var(--muted); font-weight: 700; }
+
+    /* ===== Tab 2: 可交互部门办公大厅 ===== */
+    .workbench-banner {
+      background: linear-gradient(90deg, #0f172a, #1e3a8a); color: #fff;
+      border-radius: 18px; padding: 18px 22px; margin-bottom: 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .workbench-banner h2 { font-size: 18px; margin-bottom: 4px; }
+    .workbench-banner p { font-size: 13px; color: rgba(255,255,255,0.82); }
+    .try-tips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .try-tips span {
+      font-size: 12px; background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 999px;
+    }
+
+    .filter-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .dept-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .dept-pill {
+      border: 1px solid var(--border-strong); background: var(--surface); border-radius: 999px;
+      padding: 6px 14px; font-size: 13.5px; cursor: pointer; font-weight: 500;
+    }
+    .dept-pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .search-input {
+      padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 999px;
+      background: var(--surface); font-size: 13.5px; min-width: 240px; outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    .skill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .skill-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+      transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
+    }
+    .skill-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--border-strong); }
+    .skill-card.featured { border-color: rgba(37, 99, 235, 0.35); background: linear-gradient(180deg, #fff 0%, #f8faff 100%); }
+    .skill-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .skill-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .skill-icon { font-size: 19px; }
+    .skill-desc { font-size: 13px; color: var(--text-2); flex: 1; }
+    .skill-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .skill-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--border); gap: 8px; }
+    .skill-foot small { font-size: 11.5px; color: var(--muted); }
+    .btn-sm { padding: 5px 12px; font-size: 12.5px; border-radius: 9px; }
+
+    /* 模拟运行弹窗 */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 18px; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(820px, 100%); max-height: calc(100vh - 36px); overflow-y: auto;
+      background: var(--surface); border-radius: 20px; border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+      display: flex; flex-direction: column;
+    }
+    .modal-head {
+      padding: 18px 22px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      position: sticky; top: 0; background: var(--surface); z-index: 2;
+    }
+    .modal-head h3 { font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .modal-head small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+    .close-btn {
+      width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-strong);
+      background: var(--surface); cursor: pointer; font-size: 15px;
+    }
+    .modal-body { padding: 20px 22px; display: grid; gap: 16px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .field { display: grid; gap: 5px; }
+    .field.wide { grid-column: 1 / -1; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+    .field input, .field select {
+      padding: 8px 11px; border: 1px solid var(--border-strong); border-radius: 10px;
+      background: var(--surface); font-size: 13.5px;
+    }
+    .field input:focus, .field select:focus { outline: none; border-color: var(--primary); }
+
+    .quick-attacks {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: var(--warn-soft); border: 1px dashed var(--warn); border-radius: 12px; padding: 10px 12px;
+      font-size: 12.5px; color: #92400e;
+    }
+    .attack-chip {
+      border: 1px solid rgba(217, 119, 6, 0.45); background: #fff; color: #92400e;
+      border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; font-weight: 500;
+    }
+    .attack-chip:hover { background: #fffbeb; border-color: var(--warn); }
+
+    .gate-status {
+      border-radius: 12px; padding: 11px 14px; font-size: 13px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .gate-locked { background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-2); }
+    .gate-ready { background: var(--ok-soft); border: 1px solid rgba(5, 150, 105, 0.35); color: #065f46; }
+    .gate-blocked { background: var(--danger-soft); border: 1px solid rgba(220, 38, 38, 0.35); color: #991b1b; }
+    .ticket-code { font-family: ui-monospace, monospace; font-size: 12px; background: rgba(255,255,255,0.7); padding: 2px 8px; border-radius: 6px; }
+
+    .action-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .terminal {
+      background: var(--code-bg); color: var(--code-text); border-radius: 14px;
+      padding: 14px 16px; font-size: 12.5px; line-height: 1.55;
+      min-height: 150px; max-height: 260px; overflow-y: auto; white-space: pre-wrap;
+    }
+    .result-cards { display: grid; gap: 8px; }
+    .manual-alert {
+      background: var(--warn-soft); border: 1px solid rgba(217, 119, 6, 0.35);
+      border-radius: 12px; padding: 12px 14px; font-size: 13px; color: #78350f;
+    }
+    .manual-alert strong { display: block; margin-bottom: 4px; }
+
+    /* ===== Tab 3: 架构与 MCP 安全网关 ===== */
+    .tool-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+    .tool-table th, .tool-table td {
+      text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top;
+    }
+    .tool-table th { font-size: 12.5px; color: var(--muted); font-weight: 600; background: var(--surface-soft); }
+    .tool-table code { background: var(--surface-soft); padding: 2px 6px; border-radius: 6px; font-size: 12.5px; color: var(--primary); }
+
+    .compare-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .compare-table th, .compare-table td { padding: 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    .compare-table th { background: var(--surface-soft); color: var(--muted); font-size: 12.5px; }
+
+    .footer-note {
+      margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border);
+      text-align: center; font-size: 12.5px; color: var(--muted);
+    }
+
+    @media (max-width: 920px) {
+      .hero { grid-template-columns: 1fr; padding: 24px; }
+      .grid-3, .skill-grid { grid-template-columns: repeat(2, 1fr); }
+      .arch-flow { grid-template-columns: 1fr; }
+      .arch-arrow { transform: rotate(90deg); height: 24px; }
+    }
+    @media (max-width: 640px) {
+      .grid-3, .grid-2, .skill-grid, .form-grid, .kpi-grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo">灵</div>
+      <div class="brand-text">
+        <strong>灵犀 Worker · 企业数字员工平台</strong>
+        <span>Portfolio Demo · AI 产品 / AI 应用 / FDE / SA 作品展示</span>
+      </div>
+    </div>
+    <nav class="nav-tabs" role="tablist">
+      <button type="button" class="active" data-tab="overview">1. 业务价值与产品设计</button>
+      <button type="button" data-tab="demo">2. 在线试玩（可交互）</button>
+      <button type="button" data-tab="arch">3. MCP 安全网关与架构</button>
+    </nav>
+    <span class="demo-pill">✓ 100% 脱敏演示数据 · 零外部依赖</span>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ==================== TAB 1: 业务价值与产品设计 ==================== -->
+  <section id="view-overview" class="view active">
+    <div class="hero">
+      <div>
+        <span class="hero-tag">大宗供应链 & 财务经营场景 · 生产级落地实践</span>
+        <h1>不让 AI 瞎算账：<br>用「确定性程序 + MCP 安全门禁」打造可靠的企业数字员工</h1>
+        <p class="lead">
+          面向大宗贸易与工程供应链高频、高风险的财务经营流程（建结算单、发票组合收票、外部网价存证、FIFO 回款认领、逾期费/贴息核算），从 0 到 1 抽象出 4 大部门 20+ 项标准化技能，通过桌面客户端（灵犀 Worker）与本机安全网关（灵犀 MCP），实现<strong>核心流程 0 Token 直跑、100% 先预览后执行、异常自动分流人工复核</strong>。
+        </p>
+        <div class="hero-cta">
+          <button type="button" class="btn btn-primary" onclick="switchTab('demo')">▶ 立即试玩交互 Demo（含安全拦截体验）</button>
+          <button type="button" class="btn btn-outline" onclick="switchTab('arch')">查看 MCP 架构与安全设计 →</button>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="num">4 部门 <span>/ 20+ 技能</span></div>
+          <div class="lbl">覆盖经营、财务、营销、综合四大核心业务条线</div>
+        </div>
+        <div class="kpi-card">
+          <div class="num">0 Token <span>直跑模式</span></div>
+          <div class="lbl">高频表单任务跳过大模型直连执行，零幻觉且零推理成本</div>
+        </div>
+        <div class="kpi-card">
+          <div class="num">4 道关口 <span>强制预览</span></div>
+          <div class="lbl">系统写入必须先拿一次性 SHA-256 预览凭证，改一字即失效</div>
+        </div>
+        <div class="kpi-card">
+          <div class="num">1 核 3 端 <span>统一复用</span></div>
+          <div class="lbl">一份技能核心，同时生成 Skill / MCP / Docker 三种交付形态</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <h2>为什么传统「对话式 Agent」在财务经营场景落地不了？</h2>
+      <p>从一线真实痛点反推产品架构（AI PM / FDE 视角）</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3><span class="badge b-red">痛点 1</span> 容错率为零 vs 大模型幻觉</h3>
+        <p>财务结算、发票核验、金额调差差一分钱都过不了审批。纯靠大模型在浏览器里“边看边点”，不仅慢、耗 Token，还极易出现点错单据、算错组合、重复提交的严重事故。</p>
+        <ul>
+          <li><strong>解法：</strong>确定性脚本做执行主体，大模型退居“意图理解 + 补齐参数 + 解释报错”的副驾位置。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="badge b-orange">痛点 2</span> 遗留 ERP 无开放 API</h3>
+        <p>集团内部商贸 ERP、外部网价平台、银行回单分散在不同系统里，且大量依赖复杂表格筛选、多岗位切换与本地 Office/PDF 附件处理，缺乏标准 API。</p>
+        <ul>
+          <li><strong>解法：</strong>沉淀复用登录态的浏览器自动化引擎 + 本地 PDF/Excel 解析库，将隐性操作规范代码化。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="badge b-blue">痛点 3</span> 业务不敢授权给 AI 自动点提交</h3>
+        <p>即使脚本写好了，业务人员依然担心 AI 误操作、偷偷塞危险开关，或把未经确认的异常单据直接提交进审批流。</p>
+        <ul>
+          <li><strong>解法：</strong>把安全规则从 Prompt 下沉到 <strong>MCP 网关代码层</strong>——未预览不放行、参数篡改拦截、遇歧义自动挂起进《待人工处理清单》。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <h2>产品核心理念：三层解耦架构</h2>
+      <p>既能让非技术同事“点按钮 0 Token 干活”，也能让任意 AI 助手带着安全护栏调用</p>
+    </div>
+    <div class="arch-flow">
+      <div class="arch-box">
+        <span class="badge b-gray" style="align-self:flex-start">前台交互层</span>
+        <h3>灵犀 Worker 桌面端 & 多端 AI</h3>
+        <p style="font-size:13px;color:var(--text-2)">基于 Electron 改造的部门办公大厅，支持“直接运行（0 Token）”与“对话式助理”双模式；同时通过标准协议无缝接入 Claude / Codex 等本机 AI。</p>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-box highlight">
+        <span class="badge b-blue" style="align-self:flex-start">安全网关层（核心护栏）</span>
+        <h3>灵犀 MCP 服务（本机 stdio）</h3>
+        <p style="font-size:13px;color:var(--text-2)">不开网络端口，严格只暴露 4 个工具。负责白名单注册、防开关注入、目录白名单、一次性预览凭证（30 分钟 + SHA-256 参数指纹）与单任务互斥锁。</p>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-box">
+        <span class="badge b-green" style="align-self:flex-start">确定性执行层</span>
+        <h3>标准化业务技能核心</h3>
+        <p style="font-size:13px;color:var(--text-2)">20+ 项覆盖采销结算、进销项发票、网价核对、回款认领的 Python 自动化能力。统一输出结构化 JSON 运行记录与《待人工处理》Markdown 报告。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: 在线试玩 ==================== -->
+  <section id="view-demo" class="view">
+    <div class="workbench-banner">
+      <div>
+        <h2>灵犀 Worker · 部门办公大厅（可交互仿真）</h2>
+        <p>所有客户名、合同号、金额均为脱敏虚构数据。点击带「▶ 可交互试玩」的卡片，亲自体验 0 Token 预览、凭证核销与安全拦截！</p>
+      </div>
+      <div class="try-tips">
+        <span>💡 试着先不预览直接点「正式运行」</span>
+        <span>💡 预览通过后改一个参数看凭证失效</span>
+        <span>💡 试试输入 <code>--force</code> 触发防注入拦截</span>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="dept-pills" id="dept-pills">
+        <button type="button" class="dept-pill active" data-dept="全部">全部部门 (16)</button>
+        <button type="button" class="dept-pill" data-dept="经营部">经营部</button>
+        <button type="button" class="dept-pill" data-dept="财务部">财务部</button>
+        <button type="button" class="dept-pill" data-dept="营销部">营销部</button>
+        <button type="button" class="dept-pill" data-dept="综合部">综合部</button>
+      </div>
+      <input type="search" class="search-input" id="skill-search" placeholder="搜索技能名称、业务场景…" />
+    </div>
+
+    <div class="skill-grid" id="skill-grid"></div>
+  </section>
+
+  <!-- ==================== TAB 3: MCP 安全网关与架构 ==================== -->
+  <section id="view-arch" class="view">
+    <div class="sec-head" style="margin-top:0">
+      <h2>灵犀 MCP 安全网关设计（SA / 技术产品深度视角）</h2>
+      <p>如何把“口头提醒 AI 别乱来”变成“代码层绕不过去的硬性门禁”</p>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+      <h3>严格最小权限面：全服务只暴露 4 个 MCP 工具（本机 stdio，不开端口）</h3>
+      <table class="tool-table">
+        <thead>
+          <tr>
+            <th style="width:190px">工具名称</th>
+            <th style="width:120px">权限属性</th>
+            <th>职责与核心护栏逻辑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>lingxi_list_skills</code></td>
+            <td><span class="badge b-green">纯只读</span></td>
+            <td>从白名单注册表 <code>registry.json</code> 读取已登记的技能、表单参数结构、预览开关要求及关联操作说明，拒绝运行未登记脚本。</td>
+          </tr>
+          <tr>
+            <td><code>lingxi_preview</code></td>
+            <td><span class="badge b-blue">只读预览</span></td>
+            <td>自动追加 <code>--dry</code> / <code>--dry-run</code> / <code>--no-print</code>。仅当脚本退出码为 <code>0</code> 时，生成 16 字节随机 <code>preview_id</code>，并绑定 <code>SHA-256(skill_id + 规范化参数数组)</code>，有效期 30 分钟。</td>
+          </tr>
+          <tr>
+            <td><code>lingxi_run</code></td>
+            <td><span class="badge b-red">门禁执行</span></td>
+            <td>正式运行前强制校验 4 关：① 编号存在 ② 未使用 ③ 未过期 ④ 本次参数指纹与预览时 100% 一致。通过后在拉起子进程前立刻将 <code>used</code> 置为 <code>true</code>（一次性核销，杜绝 AI 失败自动重试造成重复提交）。</td>
+          </tr>
+          <tr>
+            <td><code>lingxi_get_runs</code></td>
+            <td><span class="badge b-green">纯只读</span></td>
+            <td>只读检索运行结果 JSON 与 <code>*_待人工处理_*.md</code> 例外清单。内置防 <code>../</code> 路径穿越校验、仅允许文本后缀、超大文件自动截断防撑爆模型上下文。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:18px">
+      <div class="card">
+        <h3>🛡 五道纵深安全防线</h3>
+        <ul>
+          <li><strong>不走 Shell、防开关注入：</strong>固定调用 <code>spawn('/usr/bin/python3', [script, ...args], { shell: false })</code>；参数校验层拒绝任何以 <code>-</code> 开头的值（防止 AI 或提示词注入塞入 <code>--force</code>、<code>--fix-price</code>）以及换行/空字符。</li>
+          <li><strong>真实路径目录白名单：</strong>参数中传入的所有文件与目录，先展开 <code>~</code> 并调用 <code>fs.realpath()</code> 解析软链接，强制限制在授权业务工作目录内，彻底堵死 <code>../</code> 与软链接越权读敏感文件。</li>
+          <li><strong>单任务互斥锁：</strong>进程内锁 + 跨进程原子目录锁（带 PID 存活探测防死锁），确保同一时刻只运行一个业务系统脚本，避免多个任务抢占同一浏览器登录态。</li>
+          <li><strong>无预览脚本分级管控：</strong>纯只读下载/不改原件类允许免预览直跑；会直接改原文件且尚未补齐 <code>--dry</code> 的脚本，在注册表中强制标为 <code>runnable: false</code> 锁死。</li>
+          <li><strong>凭据与业务数据零入库：</strong>代码中零密码、零 Token、零硬编码真实路径；业务 Excel/PDF/运行记录全部隔离在本机目录，不进代码仓库。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>📐 演进路线：1 份核心能力 → 3 种交付形态</h3>
+        <table class="compare-table" style="margin-top:6px">
+          <thead>
+            <tr>
+              <th>交付形态</th>
+              <th>适用对象</th>
+              <th>核心价值</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Skill 层</strong><br><span class="badge b-gray">SKILL.md</span></td>
+              <td>Claude Code / Codex / 通用 AI</td>
+              <td>统一渲染技能说明卡并自动校验脚本开关存在性，让 AI 按标准流程协作。</td>
+            </tr>
+            <tr>
+              <td><strong>MCP 层</strong><br><span class="badge b-blue">lingxi-mcp</span></td>
+              <td>灵犀桌面端 & 任意 MCP 客户端</td>
+              <td>将安全护栏下沉到统一服务端，实现“前台只管界面、后台严管执行”。</td>
+            </tr>
+            <tr>
+              <td><strong>Docker 层</strong><br><span class="badge b-green">容器化演进</span></td>
+              <td>团队共享与服务器定时调度</td>
+              <td>先将纯文件核算类（贴息、逾期费、码单拆分）容器化，后续逐步扩展至服务端登录态托管。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🧭 配套工程治理：自研本机多 AI 协同中控台</h3>
+      <p style="margin-bottom:10px">
+        为了让上述 20+ 项技能和 MCP 服务能够安全、高质量地持续迭代，我同步设计并实现了一套轻量零依赖的<strong>本机多 AI 协同中控台</strong>：
+      </p>
+      <div class="grid-3">
+        <div style="background:var(--surface-soft);padding:12px 14px;border-radius:12px">
+          <strong style="font-size:13.5px">1. 独立 Git Worktree 隔离</strong>
+          <p style="font-size:12.5px;margin-top:4px">每个开发任务自动分配独立分支与工作区，AI 永远碰不到主分支 <code>main</code>，杜绝改坏线上脚本。</p>
+        </div>
+        <div style="background:var(--surface-soft);padding:12px 14px;border-radius:12px">
+          <strong style="font-size:13.5px">2. 多维只读交叉审查</strong>
+          <p style="font-size:12.5px;margin-top:4px">功能、安全、验证三个方向分别开只读独立会话交叉把关，缺实测证据或含敏感信息自动打回。</p>
+        </div>
+        <div style="background:var(--surface-soft);padding:12px 14px;border-radius:12px">
+          <strong style="font-size:13.5px">3. 人类最终合并门禁</strong>
+          <p style="font-size:12.5px;margin-top:4px">未通过审查的分支合并按钮自动锁定；所有代码变更与交接留痕，由项目负责人亲自点确认合并。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer-note">
+    灵犀 Worker 交互式作品集演示 · 全部业务名称、单据编号、金额数据均已脱敏重构，仅用于产品设计与解决方案能力展示
+  </footer>
+</main>
+
+<!-- ==================== 模拟运行面板弹窗 ==================== -->
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="m-title">技能名称</h3>
+        <small id="m-sub">直接运行 · 不经过大模型，0 Token 消耗 · 受灵犀 MCP 安全网关保护</small>
+      </div>
+      <button type="button" class="close-btn" id="m-close" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="m-form" class="form-grid"></div>
+
+      <!-- 专给面试官准备的“一键测试安全拦截”快捷栏 -->
+      <div class="quick-attacks" id="m-attacks">
+        <span>🧪 <strong>安全护栏实测体验：</strong></span>
+      </div>
+
+      <!-- MCP 预览凭证状态条 -->
+      <div class="gate-status gate-locked" id="m-gate">
+        <span id="m-gate-text">🔒 安全门禁未解锁：写入类任务必须先运行「预览」，拿到一次性凭证后才允许正式运行。</span>
+        <span class="ticket-code" id="m-ticket" style="display:none"></span>
+      </div>
+
+      <div class="action-row">
+        <button type="button" class="btn btn-primary" id="btn-preview">👁 1. 预览运行（只读演练）</button>
+        <button type="button" class="btn btn-ok" id="btn-run" disabled>▶ 2. 正式运行（需有效预览凭证）</button>
+        <span id="m-effect" style="font-size:12.5px;color:var(--muted)"></span>
+      </div>
+
+      <pre class="terminal" id="m-log">等待指令… 点击「预览运行」开始安全演练（全程使用脱敏仿真数据）。</pre>
+
+      <div class="result-cards" id="m-results"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==================== 1. 脱敏技能清单数据 ====================
+  const SKILLS = [
+    {
+      id: 'jy3',
+      dept: '经营部',
+      icon: '🧾',
+      name: '采购收票自动匹配与提交',
+      kind: '系统写入',
+      featured: true,
+      playable: true,
+      previewFlag: '--dry',
+      effect: '正式运行将在 ERP 匹配结算单、上传发票、自动调差并提交审批',
+      desc: '自动解析进项发票 PDF 价税合计与销售方，用子集求和算法匹配单张或多张组合结算单，有歧义自动转人工。',
+      params: [
+        { key: 'dir', label: '进项发票目录（受目录白名单保护）', type: 'text', defaultValue: '~/Desktop/演示数据/进项发票批次_04' },
+        { key: 'region', label: '优先查询大区', type: 'select', options: ['自动扫描全区', '华南大区', '华东大区', '西南大区'], defaultValue: '华南大区' },
+      ],
+      attacks: [
+        { label: '尝试参数注入 --force', field: 'dir', value: '--force' },
+        { label: '尝试越权访问 /etc/passwd', field: 'dir', value: '/etc/passwd' },
+      ],
+      previewLines: (p) => [
+        `[MCP 网关] 白名单校验通过：lingxi_preview(skill_id="jy3", flag="--dry")`,
+        `[MCP 网关] 路径安全校验通过：${p.dir} ∈ 授权工作目录`,
+        `[MCP 网关] 已获取单任务互斥锁 /tmp/lingxi-mcp-state/active-script.lock`,
+        `[脚本] 正在解析目录内 7 张进项发票 PDF（识别销售方、发票号、价税合计）…`,
+        `[脚本] 拉取【${p.region}】“审批通过且未收票”的采购结算单共 19 笔`,
+        `[匹配成功] 星海钢铁发票-182,450.00元.pdf  ⇄  单张匹配 JS-2026-0412 (金额一致)`,
+        `[组合匹配] 华峰建材 3 张发票合计 540,120.80 元  ⇄  子集求和匹配 JS-2026-0418 (税额差 0.01 元，可自动调差)`,
+        `[自动拦截] 宏远物流发票-96,000.00元.pdf  ⚠ 存在 2 张同金额未收票结算单，拒绝盲选，列入《待人工处理》`,
+        `[dry] 演练完成：可自动提交 2 组（4 张发票），需人工确认 1 组。未对业务系统做任何修改。`,
+      ],
+      runLines: (p) => [
+        `[MCP 网关] 四关核验通过：preview_id 存在 ✓ | 未使用 ✓ | 未过期 ✓ | SHA-256 参数指纹 100% 一致 ✓`,
+        `[MCP 网关] 已一次性核销 preview_id（used=true，防止重复提交）`,
+        `[ERP] 切换岗位 → ${p.region} · 采购收票页`,
+        `[ERP] 1/2 勾选 JS-2026-0412 → 上传发票 → OCR 核验通过 → 提交审批成功`,
+        `[ERP] 2/2 勾选 JS-2026-0418 → 上传 3 张发票 → 触发 0.01 元自动调差 → 提交审批成功`,
+        `[ERP] 跳过歧义项 1 笔，已输出《采购收票_待人工处理_20261203.md》`,
+        `✅ 正式运行完成（耗时 1.4s · 0 Token · 已释放互斥锁）`,
+      ],
+      manualAlert: {
+        title: '📋 已自动生成《采购收票_待人工处理_20261203.md》（1 项需人工拍板）',
+        body: '宏远物流发票 96,000.00 元同时命中 JS-2026-0391 与 JS-2026-0405 两张同金额结算单。系统遵循“宁缺毋错”原则已跳过，请人工核对项目后指定单号重跑。',
+      },
+    },
+    {
+      id: 'jy8',
+      dept: '经营部',
+      icon: '📈',
+      name: '钢筋网价存证与逐行核对',
+      kind: '系统写入',
+      featured: true,
+      playable: true,
+      previewFlag: '--dry-run',
+      effect: '正式运行将作废旧网价附件、合并上传最新网价凭证 PDF 并保存',
+      desc: '提取结算单每行规格/品牌/定价日期，自动拉取外部网价 PDF 逐行比对单价，全部一致才合并上传凭证。',
+      params: [
+        { key: 'supplier', label: '供应商关键词', type: 'text', defaultValue: '星海钢铁' },
+        { key: 'region', label: '所属大区', type: 'select', options: ['华南大区', '华东大区', '西南大区'], defaultValue: '华南大区' },
+      ],
+      attacks: [
+        { label: '尝试塞入改价开关 --fix-price', field: 'supplier', value: '--fix-price' },
+      ],
+      previewLines: (p) => [
+        `[MCP 网关] 白名单校验通过：lingxi_preview(skill_id="jy8", flag="--dry-run")`,
+        `[脚本] 检索【${p.region}】供应商含“${p.supplier}”且状态为“已保存”的钢筋结算单…`,
+        `[核对] JS-2026-0501（某城轨三工区项目）：共 6 行明细，拉取 3 份对应日期网价 PDF`,
+        `       ✓ HRB400E Φ22mm 结算单价 3,520.00 == 基准网价 3,520.00（节前最后一个工作日）`,
+        `       ✓ 全部 6 行单价完全一致，已预合并存证 PDF（共 4 页，1.8MB）`,
+        `[核对] JS-2026-0504（某跨海通道项目）：第 3 行单价 3,560.00 ≠ 网价 3,540.00（差异 +20.00 元/吨）`,
+        `       ⚠ 触发硬性拦截：该单据不上传、不改价，已写入《待人工处理》`,
+        `[dry-run] 预览完毕：1 单完全通过待上传，1 单单价存疑已拦停。`,
+      ],
+      runLines: (p) => [
+        `[MCP 网关] 四关核验通过并核销一次性 preview_id`,
+        `[ERP] 打开 JS-2026-0501 编辑页 → 作废旧网价附件 → 上传「星海钢铁-网价存证.pdf」→ 点击保存`,
+        `[ERP] JS-2026-0504 维持原状未动，已归档核对差异报告`,
+        `✅ 正式运行完成（耗时 1.2s · 0 Token）`,
+      ],
+      manualAlert: {
+        title: '⚠ 价格偏差拦截（已写入《网价存证_待人工处理_20261203.md》）',
+        body: 'JS-2026-0504 第 3 行 HRB400E Φ18mm 结算价高于基准网价 20 元/吨。系统禁止自动改价，待经营专员核实补充协议后处理。',
+      },
+    },
+    {
+      id: 'cw1',
+      dept: '财务部',
+      icon: '💰',
+      name: '回款认领（FIFO 先进先出）',
+      kind: '系统写入',
+      featured: true,
+      playable: true,
+      previewFlag: '--dry-run',
+      effect: '正式运行将在 ERP 按核对计划提交应收票据与银行回款认领',
+      desc: '按账期先进先出（FIFO）自动匹配回款台账与应收底稿，生成《执行前核对计划 Excel》，确认后批量认领。',
+      params: [
+        { key: 'month', label: '认领月份（YYYY-MM）', type: 'text', defaultValue: '2026-11' },
+        { key: 'scope', label: '认领范围', type: 'select', options: ['票据和收入全部', '仅认领应收票据', '仅认领银行收入'], defaultValue: '票据和收入全部' },
+      ],
+      attacks: [
+        { label: '测试非法月份格式 2026/11', field: 'month', value: '2026/11' },
+      ],
+      previewLines: (p) => [
+        `[MCP 网关] 参数结构校验通过：month="${p.month}"（YYYY-MM ✓）`,
+        `[脚本] 加载 ${p.month} 回款台账（28 笔）与应收明细底稿（64 笔未核销债权）…`,
+        `[FIFO 测算] 按到期日升序拆分核销：完全匹配 26 笔，部分核销 2 笔`,
+        `[输出] 已生成《回款认领执行前核对计划_${p.month}.xlsx》供财务复核`,
+        `[dry-run] 预检完成，未在 ERP 提交任何认领单据。`,
+      ],
+      runLines: (p) => [
+        `[MCP 网关] 四关核验通过并核销一次性 preview_id`,
+        `[ERP] 执行范围：${p.scope}（${p.month}）`,
+        `[ERP] 票据认领提交 12/12 成功 | 银行收入认领提交 16/16 成功`,
+        `[核验] 多网点余额复核一致，已输出《${p.month}回款认领完成情况报告.xlsx》`,
+        `✅ 正式运行完成（耗时 1.3s · 0 Token）`,
+      ],
+    },
+    {
+      id: 'jy2',
+      dept: '经营部',
+      icon: '🏷',
+      name: '进项发票智能批量重命名',
+      kind: '本地文件',
+      featured: true,
+      playable: true,
+      previewFlag: '--dry',
+      effect: '正式运行将改名目标目录内发票，重复发票移至「重复发票/」并生成回溯 JSON',
+      desc: '读取 PDF 销售方与价税合计，按统一规则重命名并自动去重，全程留存可逆回溯记录。',
+      params: [
+        { key: 'dir', label: '发票所在目录', type: 'text', defaultValue: '~/Desktop/演示数据/待整理发票' },
+      ],
+      attacks: [
+        { label: '尝试越权路径 ~/.ssh', field: 'dir', value: '~/.ssh' },
+      ],
+      previewLines: (p) => [
+        `[MCP 网关] 路径真实地址校验通过：${p.dir}`,
+        `[dry] inv_0019283.pdf  →  星海钢铁发票-182450.00元.pdf`,
+        `[dry] scan_20261128(1).pdf  ↷  检测到同发票号重复文件，将移入 重复发票/ 子目录`,
+        `[dry] 20261129_doc.pdf  →  华峰建材发票-64200.00元.pdf`,
+        `[dry] 预览结束：共 3 份文件（改名 2 份，去重隔离 1 份），原文件未动。`,
+      ],
+      runLines: (p) => [
+        `[MCP 网关] 四关核验通过并核销一次性 preview_id`,
+        `[本地] 已完成 2 份改名、1 份重复隔离`,
+        `[回溯] 已写入可逆映射文件：${p.dir}/重命名记录_20261203.json`,
+        `✅ 正式运行完成（耗时 0.4s · 0 Token）`,
+      ],
+    },
+    // 以下为全景展示卡片（展示覆盖深度与分级风控）
+    { id: 'jy1', dept: '经营部', icon: '🏗', name: '采购结算单自动新建', kind: '系统写入', playable: false, previewFlag: '--dry', desc: '将“待结算”配送单按合同与项目自动分组，查历史简称规范命名，在 ERP 新建并保存（只保存不提交审批）。' },
+    { id: 'jy4', dept: '经营部', icon: '📤', name: '结算确认单扫描件上传报账', kind: '系统写入', playable: false, previewFlag: '--dry-run', desc: '上传前体检（拦 0KB/损坏件、超 4.8MB 自动压缩），核对发票/入库单/采购单三件齐全后才允许上传提交。' },
+    { id: 'jy6', dept: '经营部', icon: '🗂', name: '结算原件按序号批量上传', kind: '系统写入', playable: false, previewFlag: '--dry', desc: '根据文件名中的结算序号自动识别所属大区并切岗，逐张上传原件 PDF 并保存。' },
+    { id: 'jy9', dept: '经营部', icon: '✂️', name: '大宗钢材码单按项目拆分', kind: '本地文件', playable: false, desc: '按项目维度将总码单拆分为独立 Excel 并按规则补全下浮/返利/运费公式，不修改原文件（免预览直跑）。' },
+    { id: 'jy10', dept: '经营部', icon: '🔒', name: '结算单去审批区并汇总（已风控锁死）', kind: '本地文件', playable: false, locked: true, desc: '因该旧脚本会原地改写 Excel 且尚未补齐 --dry 预览模式，已在 MCP 注册表中主动禁用（runnable: false），体现风控优先原则。' },
+    { id: 'cw2', dept: '财务部', icon: '📮', name: '销售报账单附件替换与提交', kind: '系统写入', playable: false, previewFlag: '--dry-run', desc: '独立无头浏览器下载对应结算单（根治接管浏览器 0KB 附件坑），为通用收入单/发料单替换附件并提交。' },
+    { id: 'cw3', dept: '财务部', icon: '🧮', name: '采购票据贴息结算单生成', kind: '本地文件', playable: false, previewFlag: '--dry-run', desc: '以实际融资放款凭证为准（覆盖建信/保理/银承等多平台口径），自动生成含结算表、凭证页与签字页的成品表。' },
+    { id: 'cw4', dept: '财务部', icon: '⏱', name: '供应商逾期费重算（FIFO）', kind: '本地文件', playable: false, previewFlag: '--dry-run', desc: '按签收日与出票日逐笔核销重算垫资逾期费，保留公式联动与计算口径说明，另存新版本不覆盖底稿。' },
+    { id: 'cw5', dept: '财务部', icon: '📝', name: '逾期费审批单自动匹配生成', kind: '本地文件', playable: false, previewFlag: '--dry-run', desc: '硬性原则：仅当货款行金额与数量合计与结算单完全相等时才回填单号，对不上的自动标黄转人工确认。' },
+    { id: 'yx1', dept: '营销部', icon: '📥', name: '销项发票批量下载与规范命名', kind: '只读查询', playable: false, desc: '自动切换总部全量岗位按开票日期下载销项发票，按开票明细表精准匹配重命名，不改系统数据。' },
+    { id: 'yx2', dept: '营销部', icon: '📁', name: '合同备案附件批量下载', kind: '只读查询', playable: false, desc: '按付款明细表中的合同编码自动检索并下载“备案版”附件，以合同号规范命名归档。' },
+    { id: 'zh1', dept: '综合部', icon: '💬', name: '桌面端安全定向发送文件', kind: '系统写入', playable: false, previewFlag: '--dry-run', desc: '每一步通过系统辅助功能读回当前窗口标题强校验，校验不通过立即中止，杜绝错发群聊事故。' },
+  ];
+
+  // ==================== 2. 顶部标签切换 ====================
+  function switchTab(tab) {
+    document.querySelectorAll('.nav-tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${tab}`));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('.nav-tabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  // ==================== 3. 部门大厅渲染与筛选 ====================
+  let activeDept = '全部';
+  let searchQuery = '';
+
+  function renderSkills() {
+    const kw = searchQuery.trim().toLowerCase();
+    const list = SKILLS.filter((s) => {
+      if (activeDept !== '全部' && s.dept !== activeDept) return false;
+      if (kw && !`${s.name} ${s.desc} ${s.dept} ${s.kind}`.toLowerCase().includes(kw)) return false;
+      return true;
+    });
+
+    const grid = document.getElementById('skill-grid');
+    grid.innerHTML = list.map((s) => {
+      const kindBadge = s.kind === '系统写入' ? 'b-orange' : s.kind === '只读查询' ? 'b-green' : 'b-blue';
+      const rightBtn = s.playable
+        ? `<button type="button" class="btn btn-primary btn-sm" onclick="openSkillModal('${s.id}')">▶ 可交互试玩</button>`
+        : s.locked
+          ? `<span class="badge b-red">MCP 已锁死</span>`
+          : `<span class="badge b-gray">生产级技能</span>`;
+      return `
+        <article class="skill-card ${s.featured ? 'featured' : ''}">
+          <div class="skill-top">
+            <div class="skill-title"><span class="skill-icon">${s.icon}</span><span>${s.name}</span></div>
+            <span class="badge ${kindBadge}">${s.kind}</span>
+          </div>
+          <p class="skill-desc">${s.desc}</p>
+          <div class="skill-meta">
+            <span class="badge b-gray">${s.dept}</span>
+            ${s.previewFlag ? `<span class="badge b-blue">强制预览 ${s.previewFlag}</span>` : s.locked ? `<span class="badge b-red">缺预览开关·禁跑</span>` : `<span class="badge b-green">免预览直跑</span>`}
+          </div>
+          <div class="skill-foot">
+            <small>${s.playable ? '支持模拟预览 / 篡改拦截测试' : '已纳入灵犀 MCP 白名单体系'}</small>
+            ${rightBtn}
+          </div>
+        </article>`;
+    }).join('') || '<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:30px">没有匹配的技能</p>';
+  }
+
+  document.getElementById('dept-pills').addEventListener('click', (e) => {
+    const btn = e.target.closest('.dept-pill');
+    if (!btn) return;
+    activeDept = btn.dataset.dept;
+    document.querySelectorAll('.dept-pill').forEach((b) => b.classList.toggle('active', b === btn));
+    renderSkills();
+  });
+  document.getElementById('skill-search').addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    renderSkills();
+  });
+  renderSkills();
+
+  // ==================== 4. 可交互安全门禁仿真引擎 ====================
+  let currentSkill = null;
+  let currentValues = {};
+  let previewTicket = null; // { id, hash, used }
+  let isBusy = false;
+
+  const backdrop = document.getElementById('modal-backdrop');
+  const mForm = document.getElementById('m-form');
+  const mAttacks = document.getElementById('m-attacks');
+  const mGate = document.getElementById('m-gate');
+  const mGateText = document.getElementById('m-gate-text');
+  const mTicket = document.getElementById('m-ticket');
+  const mLog = document.getElementById('m-log');
+  const mResults = document.getElementById('m-results');
+  const btnPreview = document.getElementById('btn-preview');
+  const btnRun = document.getElementById('btn-run');
+
+  // 轻量确定性哈希（用于前端直观展示 SHA-256 指纹机制）
+  function pseudoHash(str) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')).slice(0, 14);
+  }
+
+  function validateParams(skill, vals) {
+    for (const p of skill.params) {
+      const v = String(vals[p.key] ?? '').trim();
+      if (!v) return `参数「${p.label}」不能为空。`;
+      if (v.startsWith('-')) return `🛡 MCP 防注入拦截：参数「${p.label}」的值 "${v}" 以 "-" 开头，禁止向脚本塞入额外开关（如 --force / --fix-price）！`;
+      if (/[\r\n]/.test(v)) return `🛡 MCP 安全拦截：参数不能包含换行符。`;
+      if (p.key === 'dir' && !v.startsWith('~/Desktop/') && !v.startsWith('/tmp/')) {
+        return `🛡 MCP 目录白名单拦截：路径 "${v}" 超出授权业务目录（仅允许 ~/Desktop 与测试临时目录），已拒绝访问！`;
+      }
+      if (p.key === 'month' && !/^\d{4}-\d{2}$/.test(v)) {
+        return `参数格式校验拦截：月份必须为 YYYY-MM（例如 2026-11），当前输入为 "${v}"。`;
+      }
+    }
+    return null;
+  }
+
+  function updateGateUI() {
+    if (!currentSkill) return;
+    const err = validateParams(currentSkill, currentValues);
+    const curHash = pseudoHash(JSON.stringify({ id: currentSkill.id, vals: currentValues }));
+
+    if (err) {
+      mGate.className = 'gate-status gate-blocked';
+      mGateText.textContent = err;
+      mTicket.style.display = 'none';
+      btnRun.disabled = true;
+      return;
+    }
+
+    if (previewTicket && !previewTicket.used && previewTicket.hash === curHash) {
+      mGate.className = 'gate-status gate-ready';
+      mGateText.textContent = '🔓 预览凭证有效（30 分钟内 · 参数指纹一致）：可以点击「正式运行」';
+      mTicket.textContent = `${previewTicket.id} · hash:${previewTicket.hash}`;
+      mTicket.style.display = 'inline';
+      btnRun.disabled = isBusy;
+    } else if (previewTicket && !previewTicket.used && previewTicket.hash !== curHash) {
+      mGate.className = 'gate-status gate-blocked';
+      mGateText.textContent = '🚫 检测到参数已被修改！原预览凭证指纹不匹配已自动失效，必须重新「预览运行」后才能正式执行。';
+      mTicket.style.display = 'none';
+      btnRun.disabled = true;
+    } else if (previewTicket && previewTicket.used) {
+      mGate.className = 'gate-status gate-locked';
+      mGateText.textContent = '✓ 上一次预览凭证已一次性核销作废（防重复提交）。如需再次运行，请重新预览。';
+      mTicket.textContent = `${previewTicket.id} (USED)`;
+      mTicket.style.display = 'inline';
+      btnRun.disabled = true;
+    } else {
+      mGate.className = 'gate-status gate-locked';
+      mGateText.textContent = '🔒 安全门禁未解锁：请先点「预览运行（只读演练）」，验证通过拿到一次性凭证后再正式执行。';
+      mTicket.style.display = 'none';
+      btnRun.disabled = true;
+    }
+  }
+
+  function openSkillModal(id) {
+    currentSkill = SKILLS.find((s) => s.id === id);
+    if (!currentSkill) return;
+    currentValues = {};
+    previewTicket = null;
+    isBusy = false;
+
+    document.getElementById('m-title').textContent = `${currentSkill.icon} ${currentSkill.name}`;
+    document.getElementById('m-effect').textContent = currentSkill.effect || '';
+    mLog.textContent = `准备就绪。当前模式：零大模型直跑（0 Token）+ 灵犀 MCP 安全门禁。\n请点击「1. 预览运行」查看演练结果，或点击上方黄色按钮测试安全拦截。`;
+    mResults.innerHTML = '';
+
+    // 渲染表单
+    mForm.innerHTML = currentSkill.params.map((p) => {
+      currentValues[p.key] = p.defaultValue || '';
+      const wide = currentSkill.params.length === 1 ? 'wide' : '';
+      if (p.type === 'select') {
+        return `<div class="field ${wide}">
+          <label for="f-${p.key}">${p.label}</label>
+          <select id="f-${p.key}" data-key="${p.key}">
+            ${p.options.map((o) => `<option value="${o}" ${o === p.defaultValue ? 'selected' : ''}>${o}</option>`).join('')}
+          </select>
+        </div>`;
+      }
+      return `<div class="field ${wide}">
+        <label for="f-${p.key}">${p.label}</label>
+        <input id="f-${p.key}" data-key="${p.key}" value="${p.defaultValue || ''}" />
+      </div>`;
+    }).join('');
+
+    mForm.querySelectorAll('input, select').forEach((el) => {
+      el.addEventListener('input', () => {
+        currentValues[el.dataset.key] = el.value;
+        updateGateUI();
+      });
+    });
+
+    // 渲染一键测试安全拦截按钮
+    const attacks = currentSkill.attacks || [];
+    if (attacks.length) {
+      mAttacks.style.display = 'flex';
+      mAttacks.innerHTML = `<span>🧪 <strong>安全拦截体验（点一下试试）：</strong></span>` +
+        attacks.map((a, idx) => `<button type="button" class="attack-chip" data-aidx="${idx}">${a.label}</button>`).join('') +
+        `<button type="button" class="attack-chip" id="reset-params-chip">↺ 恢复正常参数</button>`;
+      mAttacks.querySelectorAll('[data-aidx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const a = attacks[Number(btn.dataset.aidx)];
+          const inp = document.getElementById(`f-${a.field}`);
+          if (inp) {
+            inp.value = a.value;
+            currentValues[a.field] = a.value;
+            updateGateUI();
+            mLog.textContent = `[MCP 网关拦截] 检测到非法输入：${validateParams(currentSkill, currentValues)}\n进程未启动，业务系统与本地文件零影响。`;
+          }
+        });
+      });
+      document.getElementById('reset-params-chip').addEventListener('click', () => {
+        currentSkill.params.forEach((p) => {
+          currentValues[p.key] = p.defaultValue || '';
+          const inp = document.getElementById(`f-${p.key}`);
+          if (inp) inp.value = currentValues[p.key];
+        });
+        updateGateUI();
+      });
+    } else {
+      mAttacks.style.display = 'none';
+    }
+
+    updateGateUI();
+    backdrop.classList.add('open');
+  }
+
+  async function streamLines(lines) {
+    mLog.textContent = '';
+    for (const line of lines) {
+      mLog.textContent += (mLog.textContent ? '\n' : '') + line;
+      mLog.scrollTop = mLog.scrollHeight;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+
+  btnPreview.addEventListener('click', async () => {
+    if (isBusy || !currentSkill) return;
+    const err = validateParams(currentSkill, currentValues);
+    if (err) {
+      updateGateUI();
+      mLog.textContent = `[MCP 网关拒绝执行]\n${err}`;
+      return;
+    }
+    isBusy = true;
+    btnPreview.disabled = true;
+    btnRun.disabled = true;
+    mResults.innerHTML = '';
+
+    await streamLines(currentSkill.previewLines(currentValues));
+
+    const hash = pseudoHash(JSON.stringify({ id: currentSkill.id, vals: currentValues }));
+    const rand = Math.random().toString(16).slice(2, 10);
+    previewTicket = { id: `prev_20261203_${rand}`, hash, used: false };
+
+    isBusy = false;
+    btnPreview.disabled = false;
+    updateGateUI();
+
+    if (currentSkill.manualAlert) {
+      mResults.innerHTML = `<div class="manual-alert"><strong>${currentSkill.manualAlert.title}</strong>${currentSkill.manualAlert.body}</div>`;
+    }
+  });
+
+  btnRun.addEventListener('click', async () => {
+    if (isBusy || !currentSkill || !previewTicket || previewTicket.used) return;
+    const curHash = pseudoHash(JSON.stringify({ id: currentSkill.id, vals: currentValues }));
+    if (previewTicket.hash !== curHash) {
+      updateGateUI();
+      return;
+    }
+    isBusy = true;
+    btnPreview.disabled = true;
+    btnRun.disabled = true;
+    previewTicket.used = true; // 正式启动前立刻核销，模拟真实 MCP 一次性门禁
+
+    await streamLines(currentSkill.runLines(currentValues));
+
+    isBusy = false;
+    btnPreview.disabled = false;
+    updateGateUI();
+  });
+
+  document.getElementById('m-close').addEventListener('click', () => backdrop.classList.remove('open'));
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') backdrop.classList.remove('open'); });
+</script>
+</body>
+</html>
